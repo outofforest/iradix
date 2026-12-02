@@ -583,7 +583,7 @@ func TestIterateLowerBound(t *testing.T) {
 	}
 }
 
-func TestIterateBack(t *testing.T) {
+func TestIterateForwardBackward(t *testing.T) {
 	// these should be defined in order
 	var fixedLenKeys = []string{
 		"00000",
@@ -1533,11 +1533,9 @@ func TestIterateBack(t *testing.T) {
 
 			for _, s := range test.steps {
 				if s > 0 {
-					for range s {
-						iter.Next()
-					}
+					iter.Forward(uint64(s))
 				} else {
-					iter.Back(uint64(-s))
+					iter.Backward(uint64(-s))
 				}
 			}
 
@@ -1555,7 +1553,7 @@ func TestIterateBack(t *testing.T) {
 	}
 }
 
-func TestIterateBackFuzz(t *testing.T) {
+func TestIterateForwardBackwardFuzz(t *testing.T) {
 	for range 10 {
 		r := New[*string]()
 		txn := NewTxn(r)
@@ -1579,7 +1577,7 @@ func TestIterateBackFuzz(t *testing.T) {
 		for i := range values {
 			iter := r.Iterator()
 			iter.SeekLowerBound([]byte(values[len(values)-1]))
-			iter.Back(uint64(i))
+			iter.Backward(uint64(i))
 
 			values2 := make([]string, 0, len(values))
 			for {
@@ -1599,11 +1597,9 @@ func TestIterateBackFuzz(t *testing.T) {
 
 		iter := r.Iterator()
 		iter.SeekLowerBound([]byte(values[start]))
-		iter.Back(uint64(back))
-		for range start {
-			iter.Next()
-		}
-		iter.Back(uint64(back))
+		iter.Backward(uint64(back))
+		iter.Forward(uint64(start))
+		iter.Backward(uint64(back))
 		values2 := make([]string, 0, len(values))
 		for {
 			v := iter.Next()
