@@ -115,8 +115,22 @@ func (i *Iterator[T]) Next() T {
 	return i.t
 }
 
-// Back moves iterator back.
-func (i *Iterator[T]) Back(count uint64) {
+// Forward moves iterator forward.
+func (i *Iterator[T]) Forward(count uint64) {
+	if i.stack == nil && i.node != nil {
+		i.initStack()
+	}
+
+	for len(i.stack) > 0 && count > 0 {
+		n := i.forward()
+		if n != nil && n.value != i.t {
+			count--
+		}
+	}
+}
+
+// Backward moves iterator backward.
+func (i *Iterator[T]) Backward(count uint64) {
 	for len(i.stack) > 0 && count > 0 {
 		n := i.backward()
 		if n != nil && n.value != i.t {
