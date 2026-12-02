@@ -8,9 +8,6 @@ import (
 type Node[T comparable] struct {
 	revision uint64
 
-	// values is the total number of values in this node and all the children (including this node's value).
-	values uint64
-
 	value T
 
 	// prefix is the common prefix we ignore.
