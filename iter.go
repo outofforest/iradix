@@ -1,6 +1,8 @@
 package iradix
 
-import "bytes"
+import (
+	"bytes"
+)
 
 type item[T comparable] struct {
 	edges          edges[T]
@@ -10,33 +12,51 @@ type item[T comparable] struct {
 // Iterator is used to iterate over a set of nodes
 // in pre-order.
 type Iterator[T comparable] struct {
-	t     T
-	node  *Node[T]
-	stack []item[T]
-	skip  int
+	t        T
+	node     *Node[T]
+	stack    []item[T]
+	skip     int
+	position uint64
+}
+
+// Position returns current position of cursor.
+func (i *Iterator[T]) Position() uint64 {
+	return i.position
 }
 
 // SeekPrefix is used to seek the iterator to a given prefix.
-func (i *Iterator[T]) SeekPrefix(prefix []byte) {
+func (i *Iterator[T]) SeekPrefix(key []byte) {
 	// Wipe the stack
 	i.stack = nil
-	search := prefix
 	for {
 		// Check for key exhaustion.
-		if len(search) == 0 {
+		if len(key) == 0 {
 			i.skip = len(i.node.prefix)
 			return
 		}
 
 		// Look for an edge.
-		_, i.node = i.node.getEdge(search[0])
-		switch {
-		case i.node == nil:
+		previousN := i.node
+		if previousN.value != i.t {
+			i.position++
+		}
+
+		var idx int
+		idx, i.node = i.node.getEdge(key[0])
+
+		for _, nn := range previousN.edges[:idx] {
+			i.position += nn.cardinality
+		}
+
+		if i.node == nil {
 			return
-		case bytes.HasPrefix(search, i.node.prefix):
-			search = search[len(i.node.prefix):]
-		case bytes.HasPrefix(i.node.prefix, search):
-			i.skip = len(search)
+		}
+
+		switch {
+		case bytes.HasPrefix(key, i.node.prefix):
+			key = key[len(i.node.prefix):]
+		case bytes.HasPrefix(i.node.prefix, key):
+			i.skip = len(key)
 			return
 		default:
 			i.node = nil
@@ -80,6 +100,7 @@ func (i *Iterator[T]) SeekLowerBound(key []byte) {
 		}
 
 		if prefixCmp < 0 {
+			i.position += n.cardinality
 			i.node = nil
 			return
 		}
@@ -90,6 +111,13 @@ func (i *Iterator[T]) SeekLowerBound(key []byte) {
 		key = key[len(n.prefix):]
 
 		idx, lbNode := n.getLowerBoundEdge(key[0])
+		for _, nn := range n.edges[:idx] {
+			i.position += nn.cardinality
+		}
+		if n.value != i.t {
+			i.position++
+		}
+
 		if lbNode == nil {
 			return
 		}
@@ -159,12 +187,14 @@ func (i *Iterator[T]) forward(count uint64) *Node[T] {
 
 				if n.value != i.t {
 					count--
+					i.position++
 				}
 
 				break
 			}
 
 			count -= n.cardinality
+			i.position += n.cardinality
 		}
 	}
 
@@ -190,6 +220,7 @@ func (i *Iterator[T]) backward(count uint64) *Node[T] {
 				n = itm.edges[itm.index1]
 				if n.value != i.t {
 					count--
+					i.position--
 				}
 			}
 			continue
@@ -211,12 +242,14 @@ func (i *Iterator[T]) backward(count uint64) *Node[T] {
 				itm.index1--
 				if n.value != i.t {
 					count--
+					i.position--
 				}
 
 				break
 			}
 
 			count -= n.cardinality
+			i.position -= n.cardinality
 			if itm.index1 == itm.index2 {
 				itm.index2--
 			}
