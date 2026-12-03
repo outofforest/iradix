@@ -134,6 +134,22 @@ func verify(t *testing.T, txn *Txn[int], m map[string]int) {
 		require.Equal(t, m[k], txn.Get([]byte(k)))
 	}
 	require.Zero(t, it.Next())
+
+	stack := []*Node[int]{root}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		stack = append(stack, n.edges...)
+
+		var expectedCardinality uint64
+		if n.value != 0 {
+			expectedCardinality++
+		}
+		for _, ch := range n.edges {
+			expectedCardinality += ch.cardinality
+		}
+		require.Equal(t, expectedCardinality, n.cardinality)
+	}
 }
 
 func oi(keys ...string) opFunc {
