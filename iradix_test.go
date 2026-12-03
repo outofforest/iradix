@@ -63,6 +63,34 @@ func TestInsertDeleteFuzz(t *testing.T) {
 	}
 }
 
+func TestInsertDeleteNil(t *testing.T) {
+	t.Parallel()
+
+	requireT := require.New(t)
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi("BAA", "CCC", "BCC", "BBB", "AAA"),
+	)
+	requireT.Zero(txn.Insert(nil, 100))
+	requireT.Equal(100, txn.Get(nil))
+	requireT.Equal(100, txn.Delete(nil))
+	requireT.Zero(txn.Get(nil))
+}
+
+func TestInsertDeleteNodeWithoutValue(t *testing.T) {
+	t.Parallel()
+
+	requireT := require.New(t)
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi("BAA", "CCC", "BCC", "BBB", "AAA"),
+	)
+	requireT.Zero(txn.Delete([]byte("B")))
+	requireT.Equal(1, txn.Get([]byte("BAA")))
+	requireT.Equal(3, txn.Get([]byte("BCC")))
+	requireT.Equal(4, txn.Get([]byte("BBB")))
+}
+
 func TestTransactionIndependence(t *testing.T) {
 	t.Parallel()
 

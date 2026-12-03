@@ -26,6 +26,10 @@ func TestIteratorSeekPrefix(t *testing.T) {
 	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
+	it.SeekPrefix([]byte("AAAB"))
+	verifyIterator(t, root, it, nil)
+
+	it = root.Iterator()
 	it.SeekPrefix([]byte("B"))
 	verifyIterator(t, root, it, nil)
 
@@ -87,7 +91,7 @@ func TestIteratorSeekLowerBound1(t *testing.T) {
 
 	keys := []string{
 		"BBBB", "BBDD", "BBDF", "BBDFF", "BBDFFF", "BBDFFH", "BBDFFJ", "BBDFFJK", "BBDFFJKK", "BBDFFJKM",
-		"CCD",
+		"CCD", "CCD", "CCDBAA", "CCDBAB", "CCDBB", "CCDBBA", "CCDBBB",
 	}
 
 	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
@@ -158,6 +162,10 @@ func TestIteratorSeekLowerBound1(t *testing.T) {
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFJKN"))
 	verifyIterator(t, root, it, keys[10:])
+
+	it = root.Iterator()
+	it.SeekLowerBound([]byte("CCDA"))
+	verifyIterator(t, root, it, keys[12:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("CCE"))
@@ -391,11 +399,15 @@ func TestIteratorForwardBackward(t *testing.T) {
 		it.Forward(i)
 		verifyIterator(t, root, it, keys[i:])
 
-		for j := uint64(0); j <= i; j++ {
+		for j := uint64(0); j <= i+1; j++ {
 			it := root.Iterator()
 			it.Forward(i)
 			it.Backward(j)
-			verifyIterator(t, root, it, keys[i-j:])
+			if j > i {
+				verifyIterator(t, root, it, keys)
+			} else {
+				verifyIterator(t, root, it, keys[i-j:])
+			}
 		}
 	}
 }

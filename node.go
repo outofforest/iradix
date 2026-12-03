@@ -4,6 +4,8 @@ import (
 	"bytes"
 )
 
+type edges[T comparable] []*Node[T]
+
 // Node is an immutable node in the radix tree.
 type Node[T comparable] struct {
 	revision uint64

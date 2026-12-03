@@ -1,8 +1,6 @@
 package iradix
 
-import (
-	"bytes"
-)
+import "bytes"
 
 type item[T comparable] struct {
 	edges          edges[T]
