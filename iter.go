@@ -100,41 +100,20 @@ func (i *Iterator[T]) SeekLowerBound(key []byte) {
 
 // Next returns the next node in order.
 func (i *Iterator[T]) Next() T {
-	if i.stack == nil && i.node != nil {
-		i.initStack()
+	if n := i.forward(1); n != nil {
+		return n.value
 	}
-
-	for len(i.stack) > 0 {
-		if n := i.forward(); n != nil && n.value != i.t {
-			return n.value
-		}
-	}
-
 	return i.t
 }
 
 // Forward moves iterator forward.
 func (i *Iterator[T]) Forward(count uint64) {
-	if i.stack == nil && i.node != nil {
-		i.initStack()
-	}
-
-	for len(i.stack) > 0 && count > 0 {
-		n := i.forward()
-		if n != nil && n.value != i.t {
-			count--
-		}
-	}
+	i.forward(count)
 }
 
 // Backward moves iterator backward.
 func (i *Iterator[T]) Backward(count uint64) {
-	for len(i.stack) > 0 && count > 0 {
-		n := i.backward()
-		if n != nil && n.value != i.t {
-			count--
-		}
-	}
+	i.backward(count)
 }
 
 func (i *Iterator[T]) peek() *Node[T] {
@@ -151,57 +130,79 @@ func (i *Iterator[T]) pop() *Node[T] {
 	return n
 }
 
-func (i *Iterator[T]) forward() *Node[T] {
-	itm := &i.stack[len(i.stack)-1]
-	if itm.index2 == len(itm.edges) {
-		i.stack = i.stack[:len(i.stack)-1]
-		if len(i.stack) > 0 {
-			itm := &i.stack[len(i.stack)-1]
-			itm.index2 = itm.index1
-		}
-		return nil
+func (i *Iterator[T]) forward(count uint64) *Node[T] {
+	if i.stack == nil && i.node != nil {
+		i.initStack()
 	}
 
-	n := itm.edges[itm.index2]
-	itm.index1++
-	itm.index2++
+	var n *Node[T]
+	for len(i.stack) > 0 && count > 0 {
+		itm := &i.stack[len(i.stack)-1]
+		if itm.index2 == len(itm.edges) {
+			i.stack = i.stack[:len(i.stack)-1]
+			if len(i.stack) > 0 {
+				itm := &i.stack[len(i.stack)-1]
+				itm.index2 = itm.index1
+			}
+			continue
+		}
 
-	if len(n.edges) > 0 {
-		i.stack = append(i.stack, item[T]{edges: n.edges, index1: 0, index2: 0})
+		n = itm.edges[itm.index2]
+		itm.index1++
+		itm.index2++
+
+		if len(n.edges) > 0 {
+			i.stack = append(i.stack, item[T]{edges: n.edges, index1: 0, index2: 0})
+		}
+
+		if n.value != i.t {
+			count--
+		}
 	}
 
 	return n
 }
 
-func (i *Iterator[T]) backward() *Node[T] {
-	itm := &i.stack[len(i.stack)-1]
-	if itm.index1 == 0 {
-		i.stack = i.stack[:len(i.stack)-1]
-		if len(i.stack) == 0 {
-			i.stack = nil
-			return nil
-		}
-
+func (i *Iterator[T]) backward(count uint64) *Node[T] {
+	var n *Node[T]
+	for len(i.stack) > 0 && count > 0 {
 		itm := &i.stack[len(i.stack)-1]
+		if itm.index1 == 0 {
+			i.stack = i.stack[:len(i.stack)-1]
+			if len(i.stack) == 0 {
+				i.stack = nil
+				return nil
+			}
+
+			itm := &i.stack[len(i.stack)-1]
+			if itm.index1 == itm.index2 {
+				itm.index1--
+				itm.index2--
+				n = itm.edges[itm.index1]
+				if n.value != i.t {
+					count--
+				}
+			}
+			continue
+		}
+
 		if itm.index1 == itm.index2 {
-			itm.index1--
 			itm.index2--
-			return itm.edges[itm.index1]
+			n := itm.edges[itm.index2]
+			if len(n.edges) > 0 {
+				i.stack = append(i.stack, item[T]{edges: n.edges, index1: len(n.edges), index2: len(n.edges)})
+				continue
+			}
 		}
-		return nil
+
+		itm.index1--
+		n = itm.edges[itm.index1]
+		if n.value != i.t {
+			count--
+		}
 	}
 
-	if itm.index1 == itm.index2 {
-		itm.index2--
-		n := itm.edges[itm.index2]
-		if len(n.edges) > 0 {
-			i.stack = append(i.stack, item[T]{edges: n.edges, index1: len(n.edges), index2: len(n.edges)})
-			return nil
-		}
-	}
-
-	itm.index1--
-	return itm.edges[itm.index1]
+	return n
 }
 
 func (i *Iterator[T]) findMin(n *Node[T]) {
