@@ -80,7 +80,7 @@ func (n *Node[T]) getEdge(label byte) (int, *Node[T]) {
 	if idx < num && n.edges[idx].prefix[0] == label {
 		return idx, n.edges[idx]
 	}
-	return -1, nil
+	return idx, nil
 }
 
 func (n *Node[T]) delEdge(label byte) {
@@ -99,7 +99,7 @@ func (n *Node[T]) getLowerBoundEdge(label byte) (int, *Node[T]) {
 	if idx < len(n.edges) {
 		return idx, n.edges[idx]
 	}
-	return -1, nil
+	return len(n.edges), nil
 }
 
 // rawIterator is used to return a raw iterator at the given node to walk the

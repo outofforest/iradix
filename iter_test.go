@@ -11,6 +11,8 @@ import (
 func TestIteratorSeekPrefix(t *testing.T) {
 	t.Parallel()
 
+	requireT := require.New(t)
+
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
 		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
@@ -23,75 +25,93 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekPrefix([]byte("A"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAAB"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, nil)
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("B"))
+	requireT.EqualValues(14, it.Position())
 	verifyIterator(t, root, it, nil)
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AA"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAAA"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, []string{"AAAA"})
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAB"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABB"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, []string{"AABB"})
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABC"))
+	requireT.EqualValues(2, it.Position())
 	verifyIterator(t, root, it, keys[2:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCC"))
+	requireT.EqualValues(3, it.Position())
 	verifyIterator(t, root, it, keys[3:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCC"))
+	requireT.EqualValues(4, it.Position())
 	verifyIterator(t, root, it, []string{"AABCCC"})
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCD"))
+	requireT.EqualValues(5, it.Position())
 	verifyIterator(t, root, it, keys[5:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDH"))
+	requireT.EqualValues(9, it.Position())
 	verifyIterator(t, root, it, keys[9:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHI"))
+	requireT.EqualValues(10, it.Position())
 	verifyIterator(t, root, it, keys[10:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHIJ"))
+	requireT.EqualValues(11, it.Position())
 	verifyIterator(t, root, it, []string{"AABCCDHIJ"})
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHIL"))
+	requireT.EqualValues(13, it.Position())
 	verifyIterator(t, root, it, []string{"AABCCDHIL"})
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHILZ"))
+	requireT.EqualValues(14, it.Position())
 	verifyIterator(t, root, it, nil)
 }
 
 func TestIteratorSeekLowerBound1(t *testing.T) {
 	t.Parallel()
 
+	requireT := require.New(t)
+
 	keys := []string{
 		"BBBB", "BBDD", "BBDF", "BBDFF", "BBDFFF", "BBDFFH", "BBDFFJ", "BBDFFJK", "BBDFFJKK", "BBDFFJKM",
-		"CCD", "CCD", "CCDBAA", "CCDBAB", "CCDBB", "CCDBBA", "CCDBBB",
+		"CCD", "CCDBAA", "CCDBAB", "CCDBB", "CCDBBA", "CCDBBB",
 	}
 
 	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
@@ -101,79 +121,99 @@ func TestIteratorSeekLowerBound1(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte("A"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("AAAA"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("B"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBBB"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBBBB"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBC"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBD"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDA"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDD"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDE"))
+	requireT.EqualValues(2, it.Position())
 	verifyIterator(t, root, it, keys[2:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFE"))
+	requireT.EqualValues(4, it.Position())
 	verifyIterator(t, root, it, keys[4:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFF"))
+	requireT.EqualValues(4, it.Position())
 	verifyIterator(t, root, it, keys[4:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFI"))
+	requireT.EqualValues(6, it.Position())
 	verifyIterator(t, root, it, keys[6:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFZ"))
+	requireT.EqualValues(10, it.Position())
 	verifyIterator(t, root, it, keys[10:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFJKJ"))
+	requireT.EqualValues(8, it.Position())
 	verifyIterator(t, root, it, keys[8:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("BBDFFJKN"))
+	requireT.EqualValues(10, it.Position())
 	verifyIterator(t, root, it, keys[10:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("CCDA"))
-	verifyIterator(t, root, it, keys[12:])
+	requireT.EqualValues(11, it.Position())
+	verifyIterator(t, root, it, keys[11:])
 
 	it = root.Iterator()
 	it.SeekLowerBound([]byte("CCE"))
+	requireT.EqualValues(16, it.Position())
 	verifyIterator(t, root, it, nil)
 }
 
 func TestIteratorSeekLowerBound2(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"BB", "BC",
@@ -186,6 +226,7 @@ func TestIteratorSeekLowerBound2(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte("AC"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 }
 
@@ -217,6 +258,8 @@ func TestIteratorSeekLowerBound3(t *testing.T) {
 func TestIteratorSeekLowerBound4(t *testing.T) {
 	t.Parallel()
 
+	requireT := require.New(t)
+
 	keys := []string{
 		"GC",
 	}
@@ -228,11 +271,14 @@ func TestIteratorSeekLowerBound4(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte(""))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 }
 
 func TestIteratorSeekLowerBound5(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"", "BB", "BC", "CC", "DE",
@@ -245,11 +291,14 @@ func TestIteratorSeekLowerBound5(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte(""))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys)
 }
 
 func TestIteratorSeekLowerBound6(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"A", "F", "FO", "FOO", "FOOO", "Z",
@@ -262,11 +311,14 @@ func TestIteratorSeekLowerBound6(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte("F"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 }
 
 func TestIteratorSeekLowerBound7(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"A", "BCCDD", "BCCEE",
@@ -279,11 +331,14 @@ func TestIteratorSeekLowerBound7(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekLowerBound([]byte("BCC"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:])
 }
 
 func TestIteratorSeekLowerBoundFuzz(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	for range 10 {
 		keys := randomKeys()
@@ -296,14 +351,18 @@ func TestIteratorSeekLowerBoundFuzz(t *testing.T) {
 		)
 		root := txn.Commit()
 
+		expectedKeys := findGreaterOrEqualKeys(search, keys)
 		it := root.Iterator()
 		it.SeekLowerBound([]byte(search))
-		verifyIterator(t, root, it, findGreaterOrEqualKeys(search, keys))
+		requireT.EqualValues(len(uniqueKeys(keys))-len(expectedKeys), it.Position())
+		verifyIterator(t, root, it, expectedKeys)
 	}
 }
 
 func TestIteratorSeekPrefixAndLowerBound(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
@@ -318,66 +377,80 @@ func TestIteratorSeekPrefixAndLowerBound(t *testing.T) {
 	it := root.Iterator()
 	it.SeekPrefix([]byte("A"))
 	it.SeekLowerBound([]byte("A"))
+	requireT.Zero(it.Position())
 	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("A"))
 	it.SeekLowerBound([]byte("AB"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("A"))
 	it.SeekLowerBound([]byte("B"))
+	requireT.EqualValues(14, it.Position())
 	verifyIterator(t, root, it, nil)
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AA"))
 	it.SeekLowerBound([]byte("B"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, keys[1:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAAA"))
 	it.SeekLowerBound([]byte("B"))
+	requireT.EqualValues(1, it.Position())
 	verifyIterator(t, root, it, nil)
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAB"))
 	it.SeekLowerBound([]byte("C"))
+	requireT.EqualValues(2, it.Position())
 	verifyIterator(t, root, it, keys[2:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABC"))
 	it.SeekLowerBound([]byte("CC"))
+	requireT.EqualValues(4, it.Position())
 	verifyIterator(t, root, it, keys[4:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCC"))
 	it.SeekLowerBound([]byte("D"))
+	requireT.EqualValues(5, it.Position())
 	verifyIterator(t, root, it, keys[5:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCD"))
 	it.SeekLowerBound([]byte("F"))
+	requireT.EqualValues(7, it.Position())
 	verifyIterator(t, root, it, keys[7:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDH"))
 	it.SeekLowerBound([]byte("IJ"))
+	requireT.EqualValues(11, it.Position())
 	verifyIterator(t, root, it, keys[11:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDH"))
 	it.SeekLowerBound([]byte("IM"))
+	requireT.EqualValues(14, it.Position())
 	verifyIterator(t, root, it, nil)
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("Z"))
 	it.SeekLowerBound([]byte("A"))
+	requireT.EqualValues(15, it.Position())
 	verifyIterator(t, root, it, nil)
 }
 
 func TestIteratorForwardBackward(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
@@ -392,6 +465,7 @@ func TestIteratorForwardBackward(t *testing.T) {
 	for i := uint64(0); i <= uint64(len(keys)); i++ {
 		it := root.Iterator()
 		it.Forward(i)
+		requireT.Equal(i, it.Position())
 		verifyIterator(t, root, it, keys[i:])
 
 		for j := uint64(0); j <= i+1; j++ {
@@ -399,8 +473,10 @@ func TestIteratorForwardBackward(t *testing.T) {
 			it.Forward(i)
 			it.Backward(j)
 			if j > i {
+				requireT.Zero(it.Position())
 				verifyIterator(t, root, it, keys)
 			} else {
+				requireT.Equal(i-j, it.Position())
 				verifyIterator(t, root, it, keys[i-j:])
 			}
 
@@ -409,6 +485,7 @@ func TestIteratorForwardBackward(t *testing.T) {
 				it.Forward(i)
 				it.Backward(j)
 				it.Forward(j)
+				requireT.Equal(i, it.Position())
 				verifyIterator(t, root, it, keys[i:])
 			}
 		}
@@ -417,6 +494,8 @@ func TestIteratorForwardBackward(t *testing.T) {
 
 func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
@@ -433,6 +512,7 @@ func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 		it := root.Iterator()
 		it.SeekPrefix([]byte("AABC"))
 		it.Forward(i)
+		requireT.Equal(2+i, it.Position())
 		verifyIterator(t, root, it, keys[i:])
 
 		for j := uint64(0); j <= i; j++ {
@@ -440,6 +520,7 @@ func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 			it.SeekPrefix([]byte("AABC"))
 			it.Forward(i)
 			it.Backward(j)
+			requireT.Equal(2+i-j, it.Position())
 			verifyIterator(t, root, it, keys[i-j:])
 
 			if j <= i {
@@ -448,6 +529,7 @@ func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 				it.Forward(i)
 				it.Backward(j)
 				it.Forward(j)
+				requireT.Equal(2+i, it.Position())
 				verifyIterator(t, root, it, keys[i:])
 			}
 		}
@@ -456,6 +538,8 @@ func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 
 func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
@@ -472,6 +556,7 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 		it := root.Iterator()
 		it.SeekLowerBound([]byte("AABC"))
 		it.Forward(i)
+		requireT.Equal(2+i, it.Position())
 		verifyIterator(t, root, it, keys[i:])
 
 		for j := uint64(0); j <= i; j++ {
@@ -479,6 +564,7 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 			it.SeekLowerBound([]byte("AABC"))
 			it.Forward(i)
 			it.Backward(j)
+			requireT.Equal(2+i-j, it.Position())
 			verifyIterator(t, root, it, keys[i-j:])
 
 			if j <= i {
@@ -487,6 +573,7 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 				it.Forward(i)
 				it.Backward(j)
 				it.Forward(j)
+				requireT.Equal(2+i, it.Position())
 				verifyIterator(t, root, it, keys[i:])
 			}
 		}
@@ -495,6 +582,8 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 
 func TestIteratorForwardBackwardSeekLowerBoundFuzz(t *testing.T) {
 	t.Parallel()
+
+	requireT := require.New(t)
 
 	for range 5 {
 		keys := randomKeys()
@@ -507,11 +596,14 @@ func TestIteratorForwardBackwardSeekLowerBoundFuzz(t *testing.T) {
 		)
 		root := txn.Commit()
 
+		origKeys := keys
 		keys = findGreaterOrEqualKeys(search, keys)
+		offset := uint64(len(uniqueKeys(origKeys)) - len(keys))
 		for i := uint64(0); i <= uint64(len(keys)); i++ {
 			it := root.Iterator()
 			it.SeekLowerBound([]byte(search))
 			it.Forward(i)
+			requireT.Equal(offset+i, it.Position())
 			verifyIterator(t, root, it, keys[i:])
 
 			for j := uint64(0); j <= i; j++ {
@@ -519,6 +611,7 @@ func TestIteratorForwardBackwardSeekLowerBoundFuzz(t *testing.T) {
 				it.SeekLowerBound([]byte(search))
 				it.Forward(i)
 				it.Backward(j)
+				requireT.Equal(offset+i-j, it.Position())
 				verifyIterator(t, root, it, keys[i-j:])
 			}
 		}
@@ -551,6 +644,18 @@ func findGreaterOrEqualKeys(search string, keys []string) []string {
 				m[k] = struct{}{}
 				res = append(res, k)
 			}
+		}
+	}
+	return res
+}
+
+func uniqueKeys(keys []string) []string {
+	m := map[string]struct{}{}
+	res := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if _, exists := m[k]; !exists {
+			res = append(res, k)
+			m[k] = struct{}{}
 		}
 	}
 	return res

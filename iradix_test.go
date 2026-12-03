@@ -128,8 +128,10 @@ func verify(t *testing.T, txn *Txn[int], m map[string]int) {
 
 	root := txn.Root()
 	it := root.Iterator()
-	for _, k := range keys {
+	pos := it.Position()
+	for i, k := range keys {
 		v := it.Next()
+		require.Equal(t, pos+uint64(i)+1, it.Position())
 		require.Equal(t, m[k], v)
 		require.Equal(t, m[k], txn.Get([]byte(k)))
 	}
