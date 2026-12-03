@@ -173,6 +173,7 @@ func (i *Iterator[T]) forward(count uint64) *Node[T] {
 
 func (i *Iterator[T]) backward(count uint64) *Node[T] {
 	var n *Node[T]
+
 	for len(i.stack) > 0 && count > 0 {
 		itm := &i.stack[len(i.stack)-1]
 		if itm.index1 == 0 {
@@ -194,19 +195,32 @@ func (i *Iterator[T]) backward(count uint64) *Node[T] {
 			continue
 		}
 
-		if itm.index1 == itm.index2 {
-			itm.index2--
-			n := itm.edges[itm.index2]
-			if len(n.edges) > 0 {
-				i.stack = append(i.stack, item[T]{edges: n.edges, index1: len(n.edges), index2: len(n.edges)})
-				continue
-			}
-		}
+		for itm.index1 > 0 {
+			n = itm.edges[itm.index1-1]
 
-		itm.index1--
-		n = itm.edges[itm.index1]
-		if n.value != i.t {
-			count--
+			if count <= n.cardinality {
+				if itm.index1 == itm.index2 {
+					itm.index2--
+					n := itm.edges[itm.index2]
+					if len(n.edges) > 0 {
+						i.stack = append(i.stack, item[T]{edges: n.edges, index1: len(n.edges), index2: len(n.edges)})
+						break
+					}
+				}
+
+				itm.index1--
+				if n.value != i.t {
+					count--
+				}
+
+				break
+			}
+
+			count -= n.cardinality
+			if itm.index1 == itm.index2 {
+				itm.index2--
+			}
+			itm.index1--
 		}
 	}
 
