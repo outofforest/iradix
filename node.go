@@ -8,7 +8,8 @@ type edges[T comparable] []*Node[T]
 
 // Node is an immutable node in the radix tree.
 type Node[T comparable] struct {
-	revision uint64
+	revision    uint64
+	cardinality uint64
 
 	value T
 
@@ -53,7 +54,7 @@ func (n *Node[T]) Iterator() *Iterator[T] {
 	return &Iterator[T]{node: n}
 }
 
-func (n *Node[T]) addEdge(e *Node[T]) int {
+func (n *Node[T]) addEdge(e *Node[T]) {
 	num := len(n.edges)
 	idx := search[T](n.edges, e.prefix[0])
 	n.edges = append(n.edges, e)
@@ -61,15 +62,14 @@ func (n *Node[T]) addEdge(e *Node[T]) int {
 		copy(n.edges[idx+1:], n.edges[idx:num])
 		n.edges[idx] = e
 	}
-	return idx
 }
 
-func (n *Node[T]) replaceEdge(e *Node[T]) int {
+func (n *Node[T]) replaceEdge(e *Node[T]) {
 	num := len(n.edges)
 	idx := search[T](n.edges, e.prefix[0])
 	if idx < num && n.edges[idx].prefix[0] == e.prefix[0] {
 		n.edges[idx] = e
-		return idx
+		return
 	}
 	panic("replacing missing edge")
 }

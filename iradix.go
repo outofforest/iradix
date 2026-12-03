@@ -59,17 +59,13 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 		k = []byte{}
 	}
 
-	stack := make([]stackItem[T], 0, 10) // Preallocate some number of hops.
-	//nolint:staticcheck
-	stack = append(stack, stackItem[T]{
-		Node: t.root,
-	})
-
+	stack := make([]*Node[T], 0, 10) // Preallocate some number of hops.
 	var oldValue T
 	n := &t.root
 	for {
 		nc := t.writeNode(*n)
 		*n = nc
+		stack = append(stack, nc)
 
 		// Handle key exhaustion.
 		if len(k) == 0 {
@@ -77,6 +73,7 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 			nc.value = v
 
 			if oldValue == t.t {
+				nc.cardinality++
 				break
 			}
 
@@ -88,15 +85,11 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 
 		// No edge, create one
 		if child == nil {
-			childNode := &Node[T]{
-				revision: t.revision,
-				value:    v,
-				prefix:   copyPrefix(k),
-			}
-			//nolint:ineffassign,staticcheck,wastedassign
-			stack = append(stack, stackItem[T]{
-				Node:       childNode,
-				ChildIndex: nc.addEdge(childNode),
+			nc.addEdge(&Node[T]{
+				revision:    t.revision,
+				cardinality: 1,
+				value:       v,
+				prefix:      copyPrefix(k),
 			})
 			break
 		}
@@ -114,15 +107,13 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 			revision: t.revision,
 			prefix:   copyPrefix(k[:commonPrefix]),
 		}
-		stack = append(stack, stackItem[T]{
-			Node:       splitNode,
-			ChildIndex: nc.replaceEdge(splitNode),
-		})
+		nc.replaceEdge(splitNode)
 
 		// Restore the existing child node.
 		modChild := t.writeNode(child)
 		modChild.prefix = modChild.prefix[commonPrefix:]
 		splitNode.addEdge(modChild)
+		splitNode.cardinality = modChild.cardinality + 1
 
 		// If the new key is a subset, add to this node.
 		k = k[commonPrefix:]
@@ -132,17 +123,23 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 		}
 
 		// Create a new edge for the node.
-		childNode := &Node[T]{
-			revision: t.revision,
-			value:    v,
-			prefix:   copyPrefix(k),
-		}
-		//nolint:ineffassign,staticcheck,wastedassign
-		stack = append(stack, stackItem[T]{
-			Node:       childNode,
-			ChildIndex: splitNode.addEdge(childNode),
+		splitNode.addEdge(&Node[T]{
+			revision:    t.revision,
+			cardinality: 1,
+			value:       v,
+			prefix:      copyPrefix(k),
 		})
 		break
+	}
+
+	for _, n := range slices.Backward(stack) {
+		n.cardinality = 0
+		if n.value != t.t {
+			n.cardinality = 1
+		}
+		for _, ch := range n.edges {
+			n.cardinality += ch.cardinality
+		}
 	}
 
 	return oldValue
@@ -187,10 +184,12 @@ func (t *Txn[T]) Delete(k []byte) T {
 	leafN.Node = t.writeNode(leafN.Node)
 	oldValue := leafN.Node.value
 	leafN.Node.value = t.t
+	leafN.Node.cardinality--
 
 	for i := range slices.Backward(stack[:len(stack)-1]) {
 		item := &stack[i]
 		item.Node = t.writeNode(item.Node)
+
 		childItem := stack[i+1]
 		if childItem.Node.value == t.t && len(childItem.Node.edges) == 0 {
 			item.Node.delEdge(childItem.Node.prefix[0])
@@ -199,6 +198,14 @@ func (t *Txn[T]) Delete(k []byte) T {
 			}
 		} else {
 			item.Node.edges[childItem.ChildIndex] = childItem.Node
+		}
+
+		item.Node.cardinality = 0
+		if item.Node.value != t.t {
+			item.Node.cardinality = 1
+		}
+		for _, ch := range item.Node.edges {
+			item.Node.cardinality += ch.cardinality
 		}
 	}
 
@@ -239,9 +246,10 @@ func (t *Txn[T]) writeNode(n *Node[T]) *Node[T] {
 	// writing. You MUST replace it, because the channel associated with
 	// this leaf will be closed when this transaction is committed.
 	nc := &Node[T]{
-		revision: t.revision,
-		value:    n.value,
-		prefix:   n.prefix,
+		revision:    t.revision,
+		cardinality: n.cardinality,
+		value:       n.value,
+		prefix:      n.prefix,
 	}
 	if len(n.edges) != 0 {
 		// +2 is for possible new edges, to avoid slice growing later
@@ -263,6 +271,7 @@ func (t *Txn[T]) mergeChild(n *Node[T]) {
 	// Merge the nodes.
 	n.prefix = concatPrefixes(n.prefix, child.prefix)
 	n.value = child.value
+	n.cardinality = child.cardinality
 	if len(child.edges) != 0 {
 		n.edges = make([]*Node[T], len(child.edges))
 		copy(n.edges, child.edges)
