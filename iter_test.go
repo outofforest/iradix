@@ -403,6 +403,14 @@ func TestIteratorForwardBackward(t *testing.T) {
 			} else {
 				verifyIterator(t, root, it, keys[i-j:])
 			}
+
+			if j <= i {
+				it := root.Iterator()
+				it.Forward(i)
+				it.Backward(j)
+				it.Forward(j)
+				verifyIterator(t, root, it, keys[i:])
+			}
 		}
 	}
 }
@@ -433,6 +441,15 @@ func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
 			it.Forward(i)
 			it.Backward(j)
 			verifyIterator(t, root, it, keys[i-j:])
+
+			if j <= i {
+				it := root.Iterator()
+				it.SeekPrefix([]byte("AABC"))
+				it.Forward(i)
+				it.Backward(j)
+				it.Forward(j)
+				verifyIterator(t, root, it, keys[i:])
+			}
 		}
 	}
 }
@@ -463,6 +480,15 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 			it.Forward(i)
 			it.Backward(j)
 			verifyIterator(t, root, it, keys[i-j:])
+
+			if j <= i {
+				it := root.Iterator()
+				it.SeekLowerBound([]byte("AABC"))
+				it.Forward(i)
+				it.Backward(j)
+				it.Forward(j)
+				verifyIterator(t, root, it, keys[i:])
+			}
 		}
 	}
 }
