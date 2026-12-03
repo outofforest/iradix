@@ -13,7 +13,7 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	keys := []string{
 		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
-		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL",
+		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
 	}
 
 	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
@@ -23,7 +23,7 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it := root.Iterator()
 	it.SeekPrefix([]byte("A"))
-	verifyIterator(t, root, it, keys)
+	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("B"))
@@ -31,7 +31,7 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AA"))
-	verifyIterator(t, root, it, keys)
+	verifyIterator(t, root, it, keys[:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAAA"))
@@ -39,7 +39,7 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AAB"))
-	verifyIterator(t, root, it, keys[1:])
+	verifyIterator(t, root, it, keys[1:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABB"))
@@ -47,11 +47,11 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABC"))
-	verifyIterator(t, root, it, keys[2:])
+	verifyIterator(t, root, it, keys[2:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCC"))
-	verifyIterator(t, root, it, keys[3:])
+	verifyIterator(t, root, it, keys[3:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCC"))
@@ -59,15 +59,15 @@ func TestIteratorSeekPrefix(t *testing.T) {
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCD"))
-	verifyIterator(t, root, it, keys[5:])
+	verifyIterator(t, root, it, keys[5:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDH"))
-	verifyIterator(t, root, it, keys[9:])
+	verifyIterator(t, root, it, keys[9:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHI"))
-	verifyIterator(t, root, it, keys[10:])
+	verifyIterator(t, root, it, keys[10:14])
 
 	it = root.Iterator()
 	it.SeekPrefix([]byte("AABCCDHIJ"))
@@ -299,6 +299,204 @@ func TestIteratorSeekLowerBoundFuzz(t *testing.T) {
 	}
 }
 
+func TestIteratorSeekPrefixAndLowerBound(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
+		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
+	}
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi(keys...),
+	)
+	root := txn.Commit()
+
+	it := root.Iterator()
+	it.SeekPrefix([]byte("A"))
+	it.SeekLowerBound([]byte("A"))
+	verifyIterator(t, root, it, keys[:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("A"))
+	it.SeekLowerBound([]byte("AB"))
+	verifyIterator(t, root, it, keys[1:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("A"))
+	it.SeekLowerBound([]byte("B"))
+	verifyIterator(t, root, it, nil)
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AA"))
+	it.SeekLowerBound([]byte("B"))
+	verifyIterator(t, root, it, keys[1:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AAAA"))
+	it.SeekLowerBound([]byte("B"))
+	verifyIterator(t, root, it, nil)
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AAB"))
+	it.SeekLowerBound([]byte("C"))
+	verifyIterator(t, root, it, keys[2:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AABC"))
+	it.SeekLowerBound([]byte("CC"))
+	verifyIterator(t, root, it, keys[4:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AABCC"))
+	it.SeekLowerBound([]byte("D"))
+	verifyIterator(t, root, it, keys[5:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AABCCD"))
+	it.SeekLowerBound([]byte("F"))
+	verifyIterator(t, root, it, keys[7:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AABCCDH"))
+	it.SeekLowerBound([]byte("IJ"))
+	verifyIterator(t, root, it, keys[11:14])
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("AABCCDH"))
+	it.SeekLowerBound([]byte("IM"))
+	verifyIterator(t, root, it, nil)
+
+	it = root.Iterator()
+	it.SeekPrefix([]byte("Z"))
+	it.SeekLowerBound([]byte("A"))
+	verifyIterator(t, root, it, nil)
+}
+
+func TestIteratorForwardBackward(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
+		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
+	}
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi(keys...),
+	)
+	root := txn.Commit()
+
+	for i := uint64(0); i <= uint64(len(keys)); i++ {
+		it := root.Iterator()
+		it.Forward(i)
+		verifyIterator(t, root, it, keys[i:])
+
+		for j := uint64(0); j <= i; j++ {
+			it := root.Iterator()
+			it.Forward(i)
+			it.Backward(j)
+			verifyIterator(t, root, it, keys[i-j:])
+		}
+	}
+}
+
+func TestIteratorForwardBackwardSeekPrefix(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
+		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
+	}
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi(keys...),
+	)
+	root := txn.Commit()
+
+	keys = keys[2:14]
+	for i := uint64(0); i <= uint64(len(keys)); i++ {
+		it := root.Iterator()
+		it.SeekPrefix([]byte("AABC"))
+		it.Forward(i)
+		verifyIterator(t, root, it, keys[i:])
+
+		for j := uint64(0); j <= i; j++ {
+			it := root.Iterator()
+			it.SeekPrefix([]byte("AABC"))
+			it.Forward(i)
+			it.Backward(j)
+			verifyIterator(t, root, it, keys[i-j:])
+		}
+	}
+}
+
+func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"AAAA", "AABB", "AABC", "AABCC", "AABCCC", "AABCCD", "AABCCDE", "AABCCDF", "AABCCDG", "AABCCDH",
+		"AABCCDHI", "AABCCDHIJ", "AABCCDHIK", "AABCCDHIL", "X",
+	}
+
+	txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+		oi(keys...),
+	)
+	root := txn.Commit()
+
+	keys = keys[2:]
+	for i := uint64(0); i <= uint64(len(keys)); i++ {
+		it := root.Iterator()
+		it.SeekLowerBound([]byte("AABC"))
+		it.Forward(i)
+		verifyIterator(t, root, it, keys[i:])
+
+		for j := uint64(0); j <= i; j++ {
+			it := root.Iterator()
+			it.SeekLowerBound([]byte("AABC"))
+			it.Forward(i)
+			it.Backward(j)
+			verifyIterator(t, root, it, keys[i-j:])
+		}
+	}
+}
+
+func TestIteratorForwardBackwardSeekLowerBoundFuzz(t *testing.T) {
+	t.Parallel()
+
+	for range 3 {
+		t.Run("", func(t *testing.T) {
+			t.Parallel()
+			for range 10 {
+				keys := randomKeys()
+				search := keys[0]
+				keys = keys[1:]
+				sort.Strings(keys)
+
+				txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+					oi(keys...),
+				)
+				root := txn.Commit()
+
+				keys = findGreaterOrEqualKeys(search, keys)
+				for i := uint64(0); i <= uint64(len(keys)); i++ {
+					it := root.Iterator()
+					it.SeekLowerBound([]byte(search))
+					it.Forward(i)
+					verifyIterator(t, root, it, keys[i:])
+
+					for j := uint64(0); j <= i; j++ {
+						it := root.Iterator()
+						it.SeekLowerBound([]byte(search))
+						it.Forward(i)
+						it.Backward(j)
+						verifyIterator(t, root, it, keys[i-j:])
+					}
+				}
+			}
+		})
+	}
+}
+
 func verifyIterator(t *testing.T, root *Node[int], it *Iterator[int], keys []string) {
 	m := map[string]struct{}{}
 	ks := make([]string, 0, len(keys))
@@ -317,10 +515,14 @@ func verifyIterator(t *testing.T, root *Node[int], it *Iterator[int], keys []str
 }
 
 func findGreaterOrEqualKeys(search string, keys []string) []string {
+	m := map[string]struct{}{}
 	res := make([]string, 0, len(keys))
 	for _, k := range keys {
 		if strings.Compare(search, k) <= 0 {
-			res = append(res, k)
+			if _, exists := m[k]; !exists {
+				m[k] = struct{}{}
+				res = append(res, k)
+			}
 		}
 	}
 	return res
