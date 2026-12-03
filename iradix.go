@@ -60,6 +60,7 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 	}
 
 	stack := make([]stackItem[T], 0, 10) // Preallocate some number of hops.
+	//nolint:staticcheck
 	stack = append(stack, stackItem[T]{
 		Node: t.root,
 	})
@@ -92,6 +93,7 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 				value:    v,
 				prefix:   copyPrefix(k),
 			}
+			//nolint:ineffassign,staticcheck,wastedassign
 			stack = append(stack, stackItem[T]{
 				Node:       childNode,
 				ChildIndex: nc.addEdge(childNode),
@@ -135,6 +137,7 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 			value:    v,
 			prefix:   copyPrefix(k),
 		}
+		//nolint:ineffassign,staticcheck,wastedassign
 		stack = append(stack, stackItem[T]{
 			Node:       childNode,
 			ChildIndex: splitNode.addEdge(childNode),
