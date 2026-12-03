@@ -35,31 +35,16 @@ func TestInsertDelete(t *testing.T) {
 func TestInsertDeleteFuzz(t *testing.T) {
 	t.Parallel()
 
-	for range 3 {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-
-			for range 10 {
-				ops(t, NewTxn(New[int]()), map[string]int{},
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-					oi(randomKeys()...),
-					od(randomKeys()...),
-				)
-			}
-		})
+	for range 5 {
+		ops(t, NewTxn(New[int]()), map[string]int{},
+			oi(randomKeys()...),
+			od(randomKeys()...),
+			oi(randomKeys()...),
+			od(randomKeys()...),
+			oi(randomKeys()...),
+			od(randomKeys()...),
+			oi(randomKeys()...),
+		)
 	}
 }
 

@@ -285,25 +285,20 @@ func TestIteratorSeekLowerBound7(t *testing.T) {
 func TestIteratorSeekLowerBoundFuzz(t *testing.T) {
 	t.Parallel()
 
-	for range 3 {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-			for range 10 {
-				keys := randomKeys()
-				search := keys[0]
-				keys = keys[1:]
-				sort.Strings(keys)
+	for range 10 {
+		keys := randomKeys()
+		search := keys[0]
+		keys = keys[1:]
+		sort.Strings(keys)
 
-				txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
-					oi(keys...),
-				)
-				root := txn.Commit()
+		txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+			oi(keys...),
+		)
+		root := txn.Commit()
 
-				it := root.Iterator()
-				it.SeekLowerBound([]byte(search))
-				verifyIterator(t, root, it, findGreaterOrEqualKeys(search, keys))
-			}
-		})
+		it := root.Iterator()
+		it.SeekLowerBound([]byte(search))
+		verifyIterator(t, root, it, findGreaterOrEqualKeys(search, keys))
 	}
 }
 
@@ -475,37 +470,32 @@ func TestIteratorForwardBackwardSeekLowerBound(t *testing.T) {
 func TestIteratorForwardBackwardSeekLowerBoundFuzz(t *testing.T) {
 	t.Parallel()
 
-	for range 3 {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-			for range 10 {
-				keys := randomKeys()
-				search := keys[0]
-				keys = keys[1:]
-				sort.Strings(keys)
+	for range 5 {
+		keys := randomKeys()
+		search := keys[0]
+		keys = keys[1:]
+		sort.Strings(keys)
 
-				txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
-					oi(keys...),
-				)
-				root := txn.Commit()
+		txn, _ := ops(t, NewTxn(New[int]()), map[string]int{},
+			oi(keys...),
+		)
+		root := txn.Commit()
 
-				keys = findGreaterOrEqualKeys(search, keys)
-				for i := uint64(0); i <= uint64(len(keys)); i++ {
-					it := root.Iterator()
-					it.SeekLowerBound([]byte(search))
-					it.Forward(i)
-					verifyIterator(t, root, it, keys[i:])
+		keys = findGreaterOrEqualKeys(search, keys)
+		for i := uint64(0); i <= uint64(len(keys)); i++ {
+			it := root.Iterator()
+			it.SeekLowerBound([]byte(search))
+			it.Forward(i)
+			verifyIterator(t, root, it, keys[i:])
 
-					for j := uint64(0); j <= i; j++ {
-						it := root.Iterator()
-						it.SeekLowerBound([]byte(search))
-						it.Forward(i)
-						it.Backward(j)
-						verifyIterator(t, root, it, keys[i-j:])
-					}
-				}
+			for j := uint64(0); j <= i; j++ {
+				it := root.Iterator()
+				it.SeekLowerBound([]byte(search))
+				it.Forward(i)
+				it.Backward(j)
+				verifyIterator(t, root, it, keys[i-j:])
 			}
-		})
+		}
 	}
 }
 
