@@ -159,7 +159,7 @@ func od(keys ...string) opFunc {
 
 		for _, k := range keys {
 			require.Equal(t, oldM[k], txn.Delete([]byte(k)))
-			oldM[k] = m[k]
+			delete(oldM, k)
 		}
 	}
 }

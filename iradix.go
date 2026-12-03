@@ -2,6 +2,7 @@ package iradix
 
 import (
 	"bytes"
+	"slices"
 )
 
 // New returns an empty Tree.
@@ -44,6 +45,11 @@ func (t *Txn[T]) Root() *Node[T] {
 // the value and if it was found.
 func (t *Txn[T]) Get(k []byte) T {
 	return t.root.Get(k)
+}
+
+type stackItem[T comparable] struct {
+	Node       *Node[T]
+	ChildIndex int
 }
 
 // Insert is used to add or update a given key. The return provides
@@ -123,10 +129,55 @@ func (t *Txn[T]) Delete(k []byte) T {
 		k = []byte{}
 	}
 
-	newRoot, oldValue := t.delete(t.root, k)
-	if newRoot != nil {
-		t.root = newRoot
+	stack := make([]stackItem[T], 0, 10) // Preallocate some number of hops.
+	stack = append(stack, stackItem[T]{
+		Node: t.root,
+	})
+
+	n := t.root
+	for {
+		// Check for key exhaustion.
+		if len(k) == 0 {
+			if n.value == t.t {
+				return t.t
+			}
+			break
+		}
+
+		// Look for an edge.
+		var childIndex int
+		childIndex, n = n.getEdge(k[0])
+		if n == nil || !bytes.HasPrefix(k, n.prefix) {
+			return t.t
+		}
+		k = k[len(n.prefix):]
+		stack = append(stack, stackItem[T]{
+			Node:       n,
+			ChildIndex: childIndex,
+		})
 	}
+
+	leafN := &stack[len(stack)-1]
+	leafN.Node = t.writeNode(leafN.Node)
+	oldValue := leafN.Node.value
+	leafN.Node.value = t.t
+
+	for i := range slices.Backward(stack[:len(stack)-1]) {
+		item := &stack[i]
+		item.Node = t.writeNode(item.Node)
+		childItem := stack[i+1]
+		if childItem.Node.value == t.t && len(childItem.Node.edges) == 0 {
+			item.Node.delEdge(childItem.Node.prefix[0])
+			if i > 0 && len(item.Node.edges) == 1 && item.Node.value == t.t {
+				t.mergeChild(item.Node)
+			}
+		} else {
+			item.Node.edges[childItem.ChildIndex] = childItem.Node
+		}
+	}
+
+	t.root = stack[0].Node
+
 	return oldValue
 }
 
@@ -192,54 +243,6 @@ func (t *Txn[T]) mergeChild(n *Node[T]) {
 	} else {
 		n.edges = nil
 	}
-}
-
-func (t *Txn[T]) delete(n *Node[T], search []byte) (*Node[T], T) {
-	// Check for key exhaustion.
-	if len(search) == 0 {
-		if n.value == t.t {
-			return nil, t.t
-		}
-
-		// Remove the leaf node.
-		nc := t.writeNode(n)
-		oldValue := nc.value
-		nc.value = t.t
-
-		// Check if this node should be merged.
-		if n != t.root && len(nc.edges) == 1 {
-			t.mergeChild(nc)
-		}
-		return nc, oldValue
-	}
-
-	// Look for an edge.
-	label := search[0]
-	idx, child := n.getEdge(label)
-	if child == nil || !bytes.HasPrefix(search, child.prefix) {
-		return nil, t.t
-	}
-
-	// Consume the search prefix
-	search = search[len(child.prefix):]
-	newChild, oldValue := t.delete(child, search)
-	if newChild == nil {
-		return nil, t.t
-	}
-
-	// Copy this node.
-	nc := t.writeNode(n)
-
-	// Delete the edge if the node has no edges.
-	if newChild.value == t.t && len(newChild.edges) == 0 {
-		nc.delEdge(label)
-		if n != t.root && len(nc.edges) == 1 && nc.value == t.t {
-			t.mergeChild(nc)
-		}
-	} else {
-		nc.edges[idx] = newChild
-	}
-	return nc, oldValue
 }
 
 func longestPrefix(k1, k2 []byte) int {
