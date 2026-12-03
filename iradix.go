@@ -59,36 +59,50 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 		k = []byte{}
 	}
 
+	stack := make([]stackItem[T], 0, 10) // Preallocate some number of hops.
+	stack = append(stack, stackItem[T]{
+		Node: t.root,
+	})
+
+	var oldValue T
 	n := &t.root
-	search := k
 	for {
 		nc := t.writeNode(*n)
 		*n = nc
 
 		// Handle key exhaustion.
-		if len(search) == 0 {
-			oldValue := nc.value
+		if len(k) == 0 {
+			oldValue = nc.value
 			nc.value = v
+
+			if oldValue == t.t {
+				break
+			}
+
 			return oldValue
 		}
 
 		// Look for the edge.
-		idx, child := nc.getEdge(search[0])
+		idx, child := nc.getEdge(k[0])
 
 		// No edge, create one
 		if child == nil {
-			nc.addEdge(&Node[T]{
+			childNode := &Node[T]{
 				revision: t.revision,
 				value:    v,
-				prefix:   copyPrefix(search),
+				prefix:   copyPrefix(k),
+			}
+			stack = append(stack, stackItem[T]{
+				Node:       childNode,
+				ChildIndex: nc.addEdge(childNode),
 			})
-			return t.t
+			break
 		}
 
 		// Determine longest prefix of the search key on match.
-		commonPrefix := longestPrefix(search, child.prefix)
+		commonPrefix := longestPrefix(k, child.prefix)
 		if commonPrefix == len(child.prefix) {
-			search = search[commonPrefix:]
+			k = k[commonPrefix:]
 			n = &nc.edges[idx]
 			continue
 		}
@@ -96,9 +110,12 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 		// Split the node.
 		splitNode := &Node[T]{
 			revision: t.revision,
-			prefix:   copyPrefix(search[:commonPrefix]),
+			prefix:   copyPrefix(k[:commonPrefix]),
 		}
-		nc.replaceEdge(splitNode)
+		stack = append(stack, stackItem[T]{
+			Node:       splitNode,
+			ChildIndex: nc.replaceEdge(splitNode),
+		})
 
 		// Restore the existing child node.
 		modChild := t.writeNode(child)
@@ -106,20 +123,26 @@ func (t *Txn[T]) Insert(k []byte, v T) T {
 		splitNode.addEdge(modChild)
 
 		// If the new key is a subset, add to this node.
-		search = search[commonPrefix:]
-		if len(search) == 0 {
+		k = k[commonPrefix:]
+		if len(k) == 0 {
 			splitNode.value = v
-			return t.t
+			break
 		}
 
 		// Create a new edge for the node.
-		splitNode.addEdge(&Node[T]{
+		childNode := &Node[T]{
 			revision: t.revision,
 			value:    v,
-			prefix:   copyPrefix(search),
+			prefix:   copyPrefix(k),
+		}
+		stack = append(stack, stackItem[T]{
+			Node:       childNode,
+			ChildIndex: splitNode.addEdge(childNode),
 		})
-		return t.t
+		break
 	}
+
+	return oldValue
 }
 
 // Delete is used to delete a given key. Returns the old value if any,
