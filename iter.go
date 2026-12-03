@@ -147,16 +147,24 @@ func (i *Iterator[T]) forward(count uint64) *Node[T] {
 			continue
 		}
 
-		n = itm.edges[itm.index2]
-		itm.index1++
-		itm.index2++
+		for itm.index2 < len(itm.edges) {
+			n = itm.edges[itm.index2]
+			itm.index1++
+			itm.index2++
 
-		if len(n.edges) > 0 {
-			i.stack = append(i.stack, item[T]{edges: n.edges, index1: 0, index2: 0})
-		}
+			if count <= n.cardinality {
+				if len(n.edges) > 0 {
+					i.stack = append(i.stack, item[T]{edges: n.edges, index1: 0, index2: 0})
+				}
 
-		if n.value != i.t {
-			count--
+				if n.value != i.t {
+					count--
+				}
+
+				break
+			}
+
+			count -= n.cardinality
 		}
 	}
 
@@ -221,10 +229,11 @@ func (i *Iterator[T]) initStack() {
 		{
 			edges: edges[T]{
 				&Node[T]{
-					revision: i.node.revision,
-					value:    i.node.value,
-					prefix:   i.node.prefix[i.skip:],
-					edges:    i.node.edges,
+					revision:    i.node.revision,
+					cardinality: i.node.cardinality,
+					value:       i.node.value,
+					prefix:      i.node.prefix[i.skip:],
+					edges:       i.node.edges,
 				},
 			},
 			index1: 0,
